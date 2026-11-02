@@ -2,7 +2,10 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
-*
+
+### Bug Fixes
+
+* Fixed WordPress 6.9.1+ reporting "enqueued with dependencies that are not registered: cmb2-scripts" for scripts that depend on `cmb2-scripts`. Once any CMB2 box is registered, CMB2 now registers `cmb2-scripts` on `admin_enqueue_scripts` in admin and `wp_enqueue_scripts` on the front end (priority 8), and still enqueues it in the footer with the dependencies its fields add. Until then, `cmb2-scripts` and every script that depends on it, directly or through another script, are held out of every print (the head, the block editor's iframe assets, a direct `wp_print_scripts()` call) and print in the footer after it, as they did before, even when enqueued for the head. A `cmb2-scripts` handle that another plugin registered first is left as it was. Fixes [#1581](https://github.com/CMB2/CMB2/issues/1581).
 
 ## [2.13.5 - 2026-10-26](https://github.com/CMB2/CMB2/releases/tag/v2.13.5)
 
