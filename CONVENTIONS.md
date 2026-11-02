@@ -511,7 +511,9 @@ hook: the block editor screens fire `wp_print_scripts` from
 `wp_print_scripts( $handle )` ignores groups. `enqueue()` writes the collected
 dependencies onto CMB2's own early registration, because a second
 `wp_enqueue_script()` with deps doesn't update an existing handle, and leaves a
-handle another plugin registered first untouched.
+handle another plugin registered first, or replaced after `register()`,
+untouched and unheld: ownership is the registration object's identity, not a
+flag.
 
 **Canonical example:** `CMB2_JS::register()`, `hold_until_enqueued()` and
 `enqueue()`. Pinned by `tests/test-cmb-js.php`, which drives the real

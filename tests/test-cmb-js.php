@@ -14,7 +14,7 @@ require_once( 'test-cmb-types-base.php' );
 class Test_CMB2_JS_State extends CMB2_JS {
 	public static function reset() {
 		parent::$enqueued = false;
-		parent::$registered_early = false;
+		parent::$registered_early = null;
 	}
 }
 
@@ -188,6 +188,24 @@ class Test_CMB2_JS_Registration extends CMB2TestCase {
 		$script = wp_scripts()->query( 'cmb2-scripts' );
 		$this->assertSame( 'https://example.com/theirs.js', $script->src );
 		$this->assertSame( array( 'their-dep' ), $script->deps );
+	}
+
+	public function test_replacement_registered_after_register_is_left_alone() {
+		CMB2_Hookup::register_scripts();
+
+		wp_deregister_script( 'cmb2-scripts' );
+		wp_register_script( 'cmb2-scripts', 'https://example.com/theirs.js', array( 'their-dep' ), '1.0' );
+		wp_register_script( 'their-dep', 'https://example.com/their-dep.js', array(), '1.0' );
+		wp_enqueue_script( 'cmb2-scripts' );
+
+		$this->print_head();
+
+		$this->assertTrue( wp_script_is( 'cmb2-scripts', 'done' ), 'A replacement handle prints where its owner put it.' );
+
+		CMB2_JS::add_dependencies( 'jquery-ui-sortable' );
+		CMB2_JS::enqueue();
+
+		$this->assertSame( array( 'their-dep' ), wp_scripts()->query( 'cmb2-scripts' )->deps );
 	}
 
 	protected function print_head() {

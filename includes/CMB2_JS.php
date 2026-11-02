@@ -53,12 +53,13 @@ class CMB2_JS {
 	protected static $enqueued = false;
 
 	/**
-	 * Whether self::register() registered the handle, as opposed to a third party.
+	 * The registration self::register() made. Compared by identity, so a handle
+	 * another plugin registered first, or replaced later, is not treated as ours.
 	 *
-	 * @var   bool
+	 * @var   _WP_Dependency|null
 	 * @since 2.13.6
 	 */
-	protected static $registered_early = false;
+	protected static $registered_early = null;
 
 	/**
 	 * Add a dependency to the array of CMB2 JS dependencies
@@ -136,7 +137,7 @@ class CMB2_JS {
 		unset( $dependencies['cmb2-char-counter'] );
 
 		// Enqueue cmb JS.
-		$registered = self::$registered_early ? wp_scripts()->query( self::$handle ) : null;
+		$registered = self::owns_registration() ? self::$registered_early : null;
 		if ( $registered ) {
 			// Registered before fields added their dependencies.
 			$registered->deps = array_values( $dependencies );
@@ -180,7 +181,7 @@ class CMB2_JS {
 		$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 		wp_register_script( self::$handle, self::script_url( $min ), array_values( self::$dependencies ), CMB2_VERSION, true );
 
-		self::$registered_early = true;
+		self::$registered_early = wp_scripts()->query( self::$handle );
 		add_filter( 'print_scripts_array', array( __CLASS__, 'hold_until_enqueued' ) );
 	}
 
@@ -202,7 +203,7 @@ class CMB2_JS {
 	 * @return string[]
 	 */
 	public static function hold_until_enqueued( $to_do ) {
-		if ( self::$enqueued || ! is_array( $to_do ) ) {
+		if ( self::$enqueued || ! is_array( $to_do ) || ! self::owns_registration() ) {
 			return $to_do;
 		}
 
@@ -217,6 +218,17 @@ class CMB2_JS {
 		}
 
 		return $print;
+	}
+
+	/**
+	 * Whether the current `cmb2-scripts` registration is the one self::register() made.
+	 *
+	 * @since  2.13.6
+	 *
+	 * @return bool
+	 */
+	protected static function owns_registration() {
+		return self::$registered_early && wp_scripts()->query( self::$handle ) === self::$registered_early;
 	}
 
 	/**
