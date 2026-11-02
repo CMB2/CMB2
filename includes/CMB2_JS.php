@@ -45,6 +45,22 @@ class CMB2_JS {
 	protected static $fields = array();
 
 	/**
+	 * Whether self::enqueue() has run, so CMB2 JS has its dependencies and data.
+	 *
+	 * @var   bool
+	 * @since 2.13.6
+	 */
+	protected static $enqueued = false;
+
+	/**
+	 * Whether self::register() registered the handle, as opposed to a third party.
+	 *
+	 * @var   bool
+	 * @since 2.13.6
+	 */
+	protected static $registered_early = false;
+
+	/**
 	 * Add a dependency to the array of CMB2 JS dependencies
 	 *
 	 * @since 2.0.7
@@ -120,7 +136,16 @@ class CMB2_JS {
 		unset( $dependencies['cmb2-char-counter'] );
 
 		// Enqueue cmb JS.
-		wp_enqueue_script( self::$handle, CMB2_Utils::url( "js/cmb2{$min}.js" ), array_values( $dependencies ), CMB2_VERSION, true );
+		$registered = self::$registered_early ? wp_scripts()->query( self::$handle ) : null;
+		if ( $registered ) {
+			// Registered before fields added their dependencies.
+			$registered->deps = array_values( $dependencies );
+			wp_enqueue_script( self::$handle );
+		} else {
+			wp_enqueue_script( self::$handle, self::script_url( $min ), array_values( $dependencies ), CMB2_VERSION, true );
+		}
+
+		self::$enqueued = true;
 
 		// if SCRIPT_DEBUG, we need to enqueue separately.
 		if ( $enqueue_wysiwyg ) {
@@ -133,6 +158,115 @@ class CMB2_JS {
 		self::localize( $debug );
 
 		do_action( 'cmb2_footer_enqueue' );
+	}
+
+	/**
+	 * Register the CMB2 JS handle ahead of the footer enqueue.
+	 *
+	 * Scripts that list `cmb2-scripts` as a dependency are checked when the
+	 * head prints, long before the footer enqueue. WP 6.9.1+ flags a dependency
+	 * that isn't registered by then. Field dependencies are applied later, in
+	 * self::enqueue().
+	 *
+	 * @since  2.13.6
+	 *
+	 * @return void
+	 */
+	public static function register() {
+		if ( wp_script_is( self::$handle, 'registered' ) ) {
+			return;
+		}
+
+		$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+		wp_register_script( self::$handle, self::script_url( $min ), array_values( self::$dependencies ), CMB2_VERSION, true );
+
+		self::$registered_early = true;
+		add_filter( 'print_scripts_array', array( __CLASS__, 'hold_until_enqueued' ) );
+	}
+
+	/**
+	 * Keep CMB2 JS, and every script that depends on it directly or through
+	 * another script, out of any print until self::enqueue() has run.
+	 *
+	 * Until then CMB2 JS has neither its field dependencies nor cmb2_l10. Held
+	 * scripts stay queued, so the footer print picks them up after the enqueue,
+	 * where core printed them before the handle was registered early. Filtering
+	 * the print list covers every print path: the head, the block editor's
+	 * iframe assets (which fire `wp_print_scripts` before
+	 * `admin_enqueue_scripts`), and direct wp_print_scripts() calls.
+	 *
+	 * @since  2.13.6
+	 *
+	 * @param  string[] $to_do Script handles about to print.
+	 *
+	 * @return string[]
+	 */
+	public static function hold_until_enqueued( $to_do ) {
+		if ( self::$enqueued || ! is_array( $to_do ) ) {
+			return $to_do;
+		}
+
+		$scripts = wp_scripts();
+		$depends = array();
+		$print   = array();
+
+		foreach ( $to_do as $handle ) {
+			if ( self::$handle !== $handle && ! self::depends_on_cmb2( $scripts, $handle, $depends ) ) {
+				$print[] = $handle;
+			}
+		}
+
+		return $print;
+	}
+
+	/**
+	 * Whether a script depends on CMB2 JS, directly or through another script.
+	 *
+	 * @since  2.13.6
+	 *
+	 * @param  WP_Scripts $scripts The scripts registry.
+	 * @param  string     $handle  Script handle, optionally with a "?args" suffix.
+	 * @param  array      $depends Results by handle, shared across the walk.
+	 *
+	 * @return bool
+	 */
+	protected static function depends_on_cmb2( $scripts, $handle, array &$depends ) {
+		$handle = strtok( $handle, '?' );
+
+		if ( isset( $depends[ $handle ] ) ) {
+			return $depends[ $handle ];
+		}
+
+		// Seeded false so a dependency cycle ends the walk.
+		$depends[ $handle ] = false;
+
+		$registered = $scripts->query( $handle );
+		if ( ! $registered ) {
+			return false;
+		}
+
+		$found = false;
+		foreach ( $registered->deps as $dep ) {
+			if ( self::$handle === $dep || self::depends_on_cmb2( $scripts, $dep, $depends ) ) {
+				$found = true;
+				break;
+			}
+		}
+
+		return $depends[ $handle ] = $found;
+	}
+
+	/**
+	 * Get the CMB2 JS file URL.
+	 *
+	 * @since  2.13.6
+	 *
+	 * @param  string $min Minified suffix, or an empty string.
+	 *
+	 * @return string
+	 */
+	protected static function script_url( $min ) {
+		return CMB2_Utils::url( "js/cmb2{$min}.js" );
 	}
 
 	/**
