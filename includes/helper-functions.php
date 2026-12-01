@@ -10,7 +10,19 @@
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+	// Direct request exits. An include with no ABSPATH (custom bootstrap,
+	// downstream test, Composer) returns so the caller is not aborted.
+	// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	if (
+		isset( $_SERVER['SCRIPT_FILENAME'] )
+		&& is_string( $_SERVER['SCRIPT_FILENAME'] )
+		&& '' !== $_SERVER['SCRIPT_FILENAME']
+		&& realpath( $_SERVER['SCRIPT_FILENAME'] ) === realpath( __FILE__ )
+	) {
+		exit; // Exit if accessed directly.
+	}
+	// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	return;
 }
 
 /**

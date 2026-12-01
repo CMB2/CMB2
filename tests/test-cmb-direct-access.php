@@ -126,6 +126,45 @@ class Test_CMB2_Direct_Access extends PHPUnit\Framework\TestCase {
 		}
 	}
 
+	/**
+	 * An include before ABSPATH exists must return to the caller. exit()
+	 * would abort that process with status 0.
+	 */
+	public function test_included_without_abspath_returns_to_caller() {
+		$root = dirname( __DIR__ );
+
+		list( $code, $out ) = $this->run_runner(
+			'require ' . var_export( $root . '/bootstrap.php', true ) . ';'
+			. 'echo function_exists( "cmb2_bootstrap" ) ? "fn" : "nofn";'
+			. 'echo "continued";'
+		);
+		$this->assertSame( 0, $code, $out );
+		$this->assertSame( 'fncontinued', $out );
+
+		list( $code, $out ) = $this->run_runner(
+			'require ' . var_export( $root . '/includes/helper-functions.php', true ) . ';'
+			. 'echo function_exists( "cmb2_dir" ) ? "fn" : "nofn";'
+			. 'echo "continued";'
+		);
+		$this->assertSame( 0, $code, $out );
+		$this->assertSame( 'fncontinued', $out );
+
+		list( $code, $out ) = $this->run_runner(
+			'require ' . var_export( $root . '/includes/rest-api/CMB2_REST_Controller.php', true ) . ';'
+			. 'echo class_exists( "CMB2_REST_Controller", false ) ? "class" : "noclass";'
+			. 'echo "continued";'
+		);
+		$this->assertSame( 0, $code, $out );
+		$this->assertSame( 'noclasscontinued', $out );
+
+		list( $code, $out ) = $this->run_runner(
+			'require ' . var_export( $root . '/example-functions.php', true ) . ';'
+			. 'echo "continued";'
+		);
+		$this->assertSame( 0, $code, $out );
+		$this->assertSame( 'continued', $out );
+	}
+
 	public function test_included_files_still_load_when_abspath_is_defined() {
 		$root = dirname( __DIR__ );
 

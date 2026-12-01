@@ -45,8 +45,9 @@ box; a feature wired outside that seam won't respect their customizations.
 `apply_filters` lifecycle events and the box-instantiation loops. No
 feature-specific class references, ever. Feature wiring belongs in the `CMB2`
 constructor (per-box features, see C1) or in the feature's own file. The
-direct-access guard at the top of the file (C16) is the one line that is not
-ceremony; it stays.
+direct-access guard at the top of the file (C16) is the one addition that is
+not ceremony. It stays because this file is one wordpress.org flags, and it
+must not grow feature wiring around that guard.
 
 **Canonical example:** `bootstrap.php` — note it ends "End. That's it, folks!"
 and has barely changed since 2.2.0.
@@ -496,40 +497,33 @@ entities such as `&amp;` were decoded on load before (and saved decoded on the
 next save), and a literal `</textarea>` ended the editor. Non-group `wysiwyg`
 fields are unchanged.
 
-## C16 — Direct-access guards stop a web request; `init.php` still loads outside WordPress
+## C16 — A direct-access guard exits a direct request and returns from an include
 
-**Rule:** A shipped PHP file that runs code or declares a function at file
-scope starts with:
+**Rule:** `exit` when `ABSPATH` is missing is reserved for a direct request,
+the case where this file is `$_SERVER['SCRIPT_FILENAME']`. An include that
+hits the guard `return`s. `exit` from an include aborts the whole process
+with status 0: a white screen, a truncated WP-CLI or phpcs run, a downstream
+test that stops with no error.
 
-```php
-if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
-}
-```
-
-Plugin Check's `direct_file_access` check flags those files. It does not flag
-a file whose top-level code is only a class, interface, trait, or enum, or a
-silence comment, so class files are left alone. `includes/shim/WP_REST_Controller.php`
-is a verbatim copy of WordPress core and is not edited. The `// Silence is golden`
-`index.php` files are not edited. `tests/` and `tools/` are not in the
-wordpress.org build (`.gitattributes` `export-ignore`) and must not grow this
-guard: `tests/bootstrap.php` runs before `ABSPATH` exists, and the PHPCS
-scripts in `tools/phpcs/` are CLI entry points.
-
-`init.php` does not use an unconditional `exit`. Composer file-autoloads it
-while a CLI tool runs outside WordPress, where `ABSPATH` is also undefined
-(#1270). `exit` there aborts the tool (phpcs, for example) with a success
-status. The guard exits only when this file is the requested script
-(`$_SERVER['SCRIPT_FILENAME']`). An include falls through, the bootstrap class
-still loads, `CMB2_LOADED` is still defined, and the constructor returns when
+`init.php` is the exception that must not `return` either. Composer
+file-autoloads it outside WordPress (#1270). A `return` would skip the
+bootstrap class; an unconditional `exit` would kill the tool. An include
+falls through, `CMB2_LOADED` is defined, and the constructor returns when
 `add_action()` does not exist.
 
+Do not put this guard on a class-only file, on
+`includes/shim/WP_REST_Controller.php` (a verbatim core copy), on a silence
+`index.php`, or under `tests/` or `tools/`. The checker does not flag those,
+and `tests/bootstrap.php` runs before `ABSPATH` exists.
+
 **Canonical example:** the guard at the top of `includes/helper-functions.php`;
-the `init.php` exception, above `CMB2_Bootstrap_*::initiate()`. Pinned by
+`init.php` falls through on include. Pinned by
 `tests/test-cmb-direct-access.php`.
 
-**Blast radius:** a direct web request for one of these files now exits before
-any of its functions or classes are defined. Including them from WordPress is
-unchanged: `ABSPATH` is defined before plugins, themes, or mu-plugins load, so
-the version election in `init.php` still runs. Including `init.php` from a
-non-WordPress CLI process still defines `CMB2_LOADED` and returns.
+**Blast radius:** WordPress, mu-plugins, themes, WP-CLI, and a bundled copy
+all load these files after `ABSPATH` is defined, so the guard does not run
+and version election is unchanged. A direct request exits. A custom
+bootstrap that includes one of these files before `ABSPATH` gets control
+back, except `init.php`, which still loads. Top-level functions are
+registered at compile time either way; runtime calls such as `add_action()`
+in `includes/helper-functions.php` do not run on that early include.

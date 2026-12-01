@@ -3,8 +3,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	/*
 	 * Direct request only. Composer file-autoloads this file while CLI tools
 	 * run outside WordPress (no ABSPATH there either; see #1270). exit()
-	 * would abort that process. An include falls through, and the constructor
-	 * below returns when add_action() does not exist.
+	 * would abort that process. Unlike the other guards, an include must
+	 * fall through: return would skip the bootstrap class below. The
+	 * constructor returns on its own when add_action() does not exist.
 	 *
 	 * Compared as a filesystem path, never output. wp_unslash() is unavailable
 	 * outside WordPress.
