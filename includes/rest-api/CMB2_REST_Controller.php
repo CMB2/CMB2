@@ -1,6 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+	// Exit if accessed directly. The subprocess test covers this path.
+	// PHPUnit matches the next comment exactly, and exit() cannot run in-process.
+	exit; // @codeCoverageIgnore
 }
 
 if ( ! class_exists( 'WP_REST_Controller' ) ) {
