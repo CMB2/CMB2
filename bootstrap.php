@@ -9,6 +9,10 @@
  * @link      https://cmb2.io
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Function to encapsulate the CMB2 bootstrap process.
  *

@@ -11,6 +11,10 @@
  * @link     https://github.com/CMB2/CMB2
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Get the bootstrap! If using the plugin from wordpress.org, REMOVE THIS!
  */

@@ -9,6 +9,10 @@
  * @link      https://cmb2.io
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Helper function to provide directory path to CMB2
  *

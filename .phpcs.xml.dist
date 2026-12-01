@@ -153,8 +153,10 @@
 		<!-- Entry/bootstrap and helper files legitimately both declare symbols and run side effects:
 		     init.php is the plugin bootstrap (define class, then initiate()); helper-functions.php
 		     defines helpers and registers a hook; CMB2_REST_Controller.php must require_once the
-		     WP_REST_Controller shim before it can `extends` it. -->
+		     WP_REST_Controller shim before it can `extends` it; bootstrap.php declares
+		     cmb2_bootstrap() and exits on direct access. -->
 		<exclude-pattern>init.php</exclude-pattern>
+		<exclude-pattern>bootstrap.php</exclude-pattern>
 		<exclude-pattern>includes/helper-functions.php</exclude-pattern>
 		<exclude-pattern>includes/rest-api/CMB2_REST_Controller.php</exclude-pattern>
 	</rule>
