@@ -52,17 +52,17 @@
 	},
 	"homepage": "https://cmb2.io",
 	"devDependencies": {
-		"@playwright/test": "^1.63.0",
-		"@wordpress/env": "^11.0.0",
+		"@playwright/test": "^1.65.1",
+		"@wordpress/env": "^12.2.0",
 		"chokidar-cli": "^3.0.0",
 		"clean-css-cli": "^5.6.3",
-		"dotenv": "^18.0.5",
-		"eslint": "^10.11.0",
-		"globals": "^17.13.0",
+		"dotenv": "^18.0.10",
+		"eslint": "^10.16.0",
+		"globals": "^17.14.0",
 		"playwright": "^1.40.0",
-		"rtlcss": "^4.3.0",
-		"sass": "^1.105.1",
-		"terser": "^5.51.2",
+		"rtlcss": "^4.4.0",
+		"sass": "^1.108.2",
+		"terser": "^5.51.4",
 		"wp-pot-cli": "^1.5.0"
 	}
 }
