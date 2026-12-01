@@ -2,7 +2,10 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
-*
+
+### Bug Fixes
+
+* Prevented direct web access to PHP files that define functions or run code when loaded (`init.php`, `bootstrap.php`, `includes/helper-functions.php`, `includes/rest-api/CMB2_REST_Controller.php`, and `example-functions.php`). A request for the file itself now exits. Including one of them from WordPress is unchanged. Including `bootstrap.php`, `includes/helper-functions.php`, `includes/rest-api/CMB2_REST_Controller.php`, or `example-functions.php` before `ABSPATH` is defined returns to the caller instead of aborting the process. Including `init.php` that way still loads the bootstrap (Composer file autoload of the file while a command-line tool runs). Fixes [#1585](https://github.com/CMB2/CMB2/issues/1585) ([#1587](https://github.com/CMB2/CMB2/pull/1587)).
 
 ## [2.13.5 - 2026-10-26](https://github.com/CMB2/CMB2/releases/tag/v2.13.5)
 
