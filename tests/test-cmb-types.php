@@ -504,6 +504,35 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertSame( '', $sanitizer->textarea_code() );
 	}
 
+	public function test_textarea_sanitization_keeps_attributes_of_slashed_input() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p><a class="notice" href="https://example.org/?a=1&amp;b=2">L\'ufficio</a></p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		// The metadata API unslashes on save, so compare the unslashed result.
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	public function test_textarea_sanitization_keeps_backslashes() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p>C:\Documents\School</p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	public function test_wysiwyg_maybe_stripslashes() {
+		$html = '<p class="a">L\'ufficio</p><p>C:\Documents\School</p>';
+
+		// Stored by the metadata API: real backslashes are kept.
+		$this->assertSame( $html, CMB2_Type_Wysiwyg::maybe_stripslashes( $html ) );
+		// Legacy value stored with extra slashes: unslashed as before.
+		$this->assertSame( $html, CMB2_Type_Wysiwyg::maybe_stripslashes( addslashes( $html ) ) );
+		$this->assertSame( '"quoted"', CMB2_Type_Wysiwyg::maybe_stripslashes( '\"quoted\"' ) );
+		$this->assertSame( '<b>plain</b>', CMB2_Type_Wysiwyg::maybe_stripslashes( '<b>plain</b>' ) );
+		$this->assertSame( array( 'x' ), CMB2_Type_Wysiwyg::maybe_stripslashes( array( 'x' ) ) );
+	}
+
 	public function test_wysiwyg_field() {
 
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
