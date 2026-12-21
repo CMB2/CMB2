@@ -16,6 +16,27 @@
 class CMB2_Type_Wysiwyg extends CMB2_Type_Textarea {
 
 	/**
+	 * Removes slashes only when the stored value could be the output of addslashes().
+	 *
+	 * Values saved through the metadata API are already unslashed, so a lone backslash
+	 * (e.g. C:\Documents) is real content and must be kept. Legacy values stored with
+	 * extra slashes contain only \', \", \\ and \0 pairs and are unslashed exactly as before.
+	 *
+	 * @since  2.13.6
+	 * @param  mixed $value Stored value.
+	 * @return mixed
+	 */
+	public static function maybe_stripslashes( $value ) {
+		if ( ! is_string( $value ) || false === strpos( $value, '\\' ) ) {
+			return $value;
+		}
+
+		$rest = preg_replace( '/\\\\[\'"\\\\0]/', '', $value );
+
+		return ( null !== $rest && false === strpos( $rest, '\\' ) ) ? stripslashes( $value ) : $value;
+	}
+
+	/**
 	 * Handles outputting a 'wysiwyg' element
 	 * @since  1.1.0
 	 * @return string Form wysiwyg element
@@ -24,7 +45,7 @@ class CMB2_Type_Wysiwyg extends CMB2_Type_Textarea {
 		$field = $this->field;
 		$a = $this->parse_args( 'wysiwyg', array(
 			'id'      => $this->_id( '', false ),
-			'value'   => $field->escaped_value( 'stripslashes' ),
+			'value'   => $field->escaped_value( array( __CLASS__, 'maybe_stripslashes' ) ),
 			'desc'    => $this->_desc( true ),
 			'options' => $field->options(),
 		) );

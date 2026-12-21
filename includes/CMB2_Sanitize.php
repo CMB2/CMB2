@@ -446,7 +446,16 @@ class CMB2_Sanitize {
 	 * @return string       Sanitized data
 	 */
 	public function textarea() {
-		return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : ( $this->value !== null ? wp_kses_post( $this->value ) : '' );
+		if ( null === $this->value ) {
+			return '';
+		}
+
+		// Values arrive slashed from $_POST, but wp_kses_post() expects unslashed data. Since WordPress 7.2,
+		// wp_kses_hair() parses attributes with the HTML API and keeps \" as part of the value.
+		// Slashes are restored afterwards because the metadata and options APIs unslash on save.
+		$value = wp_unslash( $this->value );
+
+		return wp_slash( is_array( $value ) ? array_map( 'wp_kses_post', $value ) : wp_kses_post( $value ) );
 	}
 
 	/**
