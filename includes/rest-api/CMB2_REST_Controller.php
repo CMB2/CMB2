@@ -1,4 +1,24 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	// Direct request exits. An include with no ABSPATH (custom bootstrap,
+	// downstream test, Composer) returns so the caller is not aborted.
+	// This file is autoloaded during PHPUnit, so the body is measured and
+	// would otherwise count as uncovered: exit() cannot run in-process.
+	// @codeCoverageIgnoreStart
+	// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	if (
+		isset( $_SERVER['SCRIPT_FILENAME'] )
+		&& is_string( $_SERVER['SCRIPT_FILENAME'] )
+		&& '' !== $_SERVER['SCRIPT_FILENAME']
+		&& realpath( $_SERVER['SCRIPT_FILENAME'] ) === realpath( __FILE__ )
+	) {
+		exit; // Exit if accessed directly.
+	}
+	// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	return;
+	// @codeCoverageIgnoreEnd
+}
+
 if ( ! class_exists( 'WP_REST_Controller' ) ) {
 	// Shim the WP_REST_Controller class if wp-api plugin not installed, & not in core.
 	require_once cmb2_dir( 'includes/shim/WP_REST_Controller.php' );
