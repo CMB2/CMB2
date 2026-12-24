@@ -150,21 +150,37 @@ class Test_CMB2_JS_Registration extends CMB2TestCase {
 		$this->assertTrue( wp_script_is( 'jquery', 'done' ), 'jquery is shared with CMB2 but must not be held back.' );
 	}
 
-	public function test_front_end_registers_on_wp_enqueue_scripts() {
+	public function late_form_screens() {
+		return array(
+			'front end' => array( 'front', 'wp_enqueue_scripts' ),
+			'admin'     => array( 'dashboard', 'admin_enqueue_scripts' ),
+		);
+	}
+
+	/**
+	 * A form can create its box while the page content renders, after the head printed.
+	 *
+	 * @dataProvider late_form_screens
+	 */
+	public function test_head_dependent_with_box_created_after_the_head( $screen, $hook ) {
 		// The test bootstrap defines WP_ADMIN; a front screen makes is_admin() false.
-		set_current_screen( 'front' );
-
-		$cmb = new CMB2( array(
-			'id'           => 'test_cmb2_js_front_end',
-			'object_types' => array( 'post' ),
-		) );
-		CMB2_Hookup::maybe_init_and_hookup( $cmb );
-
+		set_current_screen( $screen );
 		$this->assertFalse( wp_script_is( 'cmb2-scripts', 'registered' ) );
 
-		do_action( 'wp_enqueue_scripts' );
+		do_action( $hook, 'index.php' );
+		wp_enqueue_script( 'cmb2-dependent', 'https://example.com/dependent.js', array( 'cmb2-scripts' ), '1.0' );
 
-		$this->assertTrue( wp_script_is( 'cmb2-scripts', 'registered' ) );
+		$this->print_head();
+		$this->assertFalse( wp_script_is( 'cmb2-dependent', 'done' ) );
+
+		cmb2_get_metabox_form( array(
+			'id'           => 'test_cmb2_js_late_form',
+			'object_types' => array( 'post' ),
+			'fields'       => array(),
+		), 1 );
+
+		$this->print_footer();
+		$this->assertPrintedBefore( 'cmb2-scripts', 'cmb2-dependent' );
 	}
 
 	public function test_enqueue_applies_field_dependencies_to_early_registration() {
