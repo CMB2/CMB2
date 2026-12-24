@@ -166,8 +166,9 @@ class CMB2_JS {
 	 *
 	 * Scripts that list `cmb2-scripts` as a dependency are checked when the
 	 * head prints, long before the footer enqueue. WP 6.9.1+ flags a dependency
-	 * that isn't registered by then. Field dependencies are applied later, in
-	 * self::enqueue().
+	 * that isn't registered by then. Registered without dependencies, since a
+	 * field's may not be registered yet: self::enqueue() applies them, and
+	 * nothing prints before it.
 	 *
 	 * @since  2.13.6
 	 *
@@ -179,7 +180,7 @@ class CMB2_JS {
 		}
 
 		$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
-		wp_register_script( self::$handle, self::script_url( $min ), array_values( self::$dependencies ), CMB2_VERSION, true );
+		wp_register_script( self::$handle, self::script_url( $min ), array(), CMB2_VERSION, true );
 
 		self::$registered_early = wp_scripts()->query( self::$handle );
 		add_filter( 'print_scripts_array', array( __CLASS__, 'hold_until_enqueued' ) );

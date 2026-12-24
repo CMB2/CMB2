@@ -500,9 +500,10 @@ fields are unchanged.
 `admin_footer`/`wp_footer`. Fields add their script dependencies
 (`CMB2_JS::add_dependencies()`) while they render, and `enqueue()` localizes
 `cmb2_l10` from the fields' data. `CMB2_JS::register()` registers the handle
-early (`admin_enqueue_scripts` via `CMB2_Hookup::register_js()`,
-`wp_enqueue_scripts` on the front end) so core's 6.9.1 unregistered-dependency
-check passes. An early registration is printable, so `hold_until_enqueued()`
+early (`admin_enqueue_scripts` and `wp_enqueue_scripts`, hooked in
+`helper-functions.php`) so core's 6.9.1 unregistered-dependency check passes.
+The hooks are not per-box (C1): a form can create its box while the content
+renders, after the head has printed. An early registration is printable, so `hold_until_enqueued()`
 filters `print_scripts_array` to drop `cmb2-scripts` and every script whose
 dependency tree reaches it until `enqueue()` has run. Held scripts stay queued,
 and the footer print picks them up. Hold at the print list, not with a one-shot

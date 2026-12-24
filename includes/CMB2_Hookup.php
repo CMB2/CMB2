@@ -99,9 +99,6 @@ class CMB2_Hookup extends CMB2_Hookup_Base {
 					return $this->options_page_hooks();
 
 			}
-		} else {
-			// Not once(): a static callback is already deduplicated by core.
-			add_action( 'wp_enqueue_scripts', array( 'CMB2_JS', 'register' ), 8 );
 		}
 
 		do_action( 'cmb2_init_hooks', $this );

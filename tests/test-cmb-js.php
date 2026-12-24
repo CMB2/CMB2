@@ -165,6 +165,8 @@ class Test_CMB2_JS_Registration extends CMB2TestCase {
 	public function test_head_dependent_with_box_created_after_the_head( $screen, $hook ) {
 		// The test bootstrap defines WP_ADMIN; a front screen makes is_admin() false.
 		set_current_screen( $screen );
+		// Boxes hooked up by other tests register the handle too.
+		remove_action( $hook, array( 'CMB2_Hookup', 'register_scripts' ), 8 );
 		$this->assertFalse( wp_script_is( 'cmb2-scripts', 'registered' ) );
 
 		do_action( $hook, 'index.php' );
@@ -180,6 +182,23 @@ class Test_CMB2_JS_Registration extends CMB2TestCase {
 		), 1 );
 
 		$this->print_footer();
+		$this->assertPrintedBefore( 'cmb2-scripts', 'cmb2-dependent' );
+	}
+
+	/**
+	 * A form rendered before the head has added field dependencies that aren't
+	 * registered until enqueue().
+	 */
+	public function test_early_registration_leaves_field_dependencies_to_enqueue() {
+		CMB2_JS::add_dependencies( 'not-registered-yet' );
+		CMB2_JS::register();
+		wp_enqueue_script( 'cmb2-dependent', 'https://example.com/dependent.js', array( 'cmb2-scripts' ), '1.0' );
+
+		$this->print_head();
+
+		wp_register_script( 'not-registered-yet', 'https://example.com/late.js', array(), '1.0' );
+		$this->print_footer();
+		$this->assertPrintedBefore( 'not-registered-yet', 'cmb2-scripts' );
 		$this->assertPrintedBefore( 'cmb2-scripts', 'cmb2-dependent' );
 	}
 
