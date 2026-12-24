@@ -48,7 +48,7 @@ class CMB2_JS {
 	 * Whether self::enqueue() has run, so CMB2 JS has its dependencies and data.
 	 *
 	 * @var   bool
-	 * @since 2.13.6
+	 * @since {{next}}
 	 */
 	protected static $enqueued = false;
 
@@ -57,7 +57,7 @@ class CMB2_JS {
 	 * another plugin registered first, or replaced later, is not treated as ours.
 	 *
 	 * @var   _WP_Dependency|null
-	 * @since 2.13.6
+	 * @since {{next}}
 	 */
 	protected static $registered_early = null;
 
@@ -170,7 +170,7 @@ class CMB2_JS {
 	 * field's may not be registered yet: self::enqueue() applies them, and
 	 * nothing prints before it.
 	 *
-	 * @since  2.13.6
+	 * @since  {{next}}
 	 *
 	 * @return void
 	 */
@@ -197,7 +197,7 @@ class CMB2_JS {
 	 * iframe assets (which fire `wp_print_scripts` before
 	 * `admin_enqueue_scripts`), and direct wp_print_scripts() calls.
 	 *
-	 * @since  2.13.6
+	 * @since  {{next}}
 	 *
 	 * @param  string[] $to_do Script handles about to print.
 	 *
@@ -224,7 +224,7 @@ class CMB2_JS {
 	/**
 	 * Whether the current `cmb2-scripts` registration is the one self::register() made.
 	 *
-	 * @since  2.13.6
+	 * @since  {{next}}
 	 *
 	 * @return bool
 	 */
@@ -235,7 +235,7 @@ class CMB2_JS {
 	/**
 	 * Whether a script depends on CMB2 JS, directly or through another script.
 	 *
-	 * @since  2.13.6
+	 * @since  {{next}}
 	 *
 	 * @param  WP_Scripts $scripts The scripts registry.
 	 * @param  string     $handle  Script handle, optionally with a "?args" suffix.
@@ -272,7 +272,7 @@ class CMB2_JS {
 	/**
 	 * Get the CMB2 JS file URL.
 	 *
-	 * @since  2.13.6
+	 * @since  {{next}}
 	 *
 	 * @param  string $min Minified suffix, or an empty string.
 	 *
