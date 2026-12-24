@@ -4,8 +4,8 @@ Donate link:       https://cmb2.io
 Tags:              metaboxes, forms, fields, options, settings
 Requires at least: 3.8.0
 Requires PHP:      7.4
-Tested up to:      7.1
-Stable tag:        2.13.5
+Tested up to:      7.2
+Stable tag:        2.13.6
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,18 @@ If including the library in your plugin or theme:
 FAQ's usually end up in the [github wiki](https://github.com/CMB2/CMB2/wiki).
 
 == Changelog ==
+
+### 2.13.6
+
+#### Enhancements
+* Tested up to WordPress 7.2.
+
+#### Bug Fixes
+* Fixed `textarea`, `textarea_small`, `wysiwyg` and `oembed` fields (including repeatable fields and fields inside a group) corrupting HTML attributes on every save on WordPress 7.2: classes were lost and links broke. The value is now unslashed before `wp_kses_post()` and slashed again afterwards, the same order core uses for post content. Content that was already corrupted is not repaired and has to be corrected by hand or restored from a backup. Props [@BITNBIT](https://github.com/BITNBIT), [@angryaxi](https://github.com/angryaxi), [@absolutewebsites](https://github.com/absolutewebsites). Fixes [#1591](https://github.com/CMB2/CMB2/issues/1591) ([#1592](https://github.com/CMB2/CMB2/pull/1592)).
+  * Behavior on WordPress 7.1 and earlier is unchanged. On WordPress 7.2 with the legacy parser forced (`wp_kses_force_legacy_parser`), a backslash directly before the closing double quote of an attribute is now removed, as core does for post content.
+  * On WordPress 7.2, a custom `sanitization_cb` or `cmb2_sanitize_{$type}` filter that calls `wp_kses_post()` on the slashed value it receives has the same problem and is not fixed by this release. Use `wp_slash( wp_kses_post_deep( wp_unslash( $value ) ) )`.
+  * On WordPress 7.2, quotes inside HTML attributes are slashed, like the rest of the value, in what `CMB2::get_sanitized_values()` returns and in what the `cmb2_override_meta_save` filters receive.
+  * On WordPress 7.2, `CMB2::get_sanitized_values()` now removes single backslashes from unslashed values (`C:\Docs` becomes `C:Docs`), as saving them already did. Pass slashed values, as for `update_post_meta()`.
 
 ### 2.13.5
 
@@ -440,9 +452,8 @@ For the changelog of versions prior to 2.3.0, see [CHANGELOG.md](https://github.
 
 == Upgrade Notice ==
 
+= 2.13.6 =
+Fixes textarea, textarea_small, wysiwyg and oembed fields losing HTML classes and breaking links each time they are saved on WordPress 7.2. Update before saving any form with these fields on WordPress 7.2; content already changed is not repaired.
+
 = 2.13.5 =
 Security release: fixes stored cross-site scripting in grouped wysiwyg fields. On sites that render a front-end CMB2 form (`cmb2_get_metabox_form()`) with such a field, an unauthenticated visitor could save markup that runs for anyone viewing that form or the post's edit screen. Update recommended.
-
-= 2.13.4 =
-Security release: escapes the oEmbed field's object ID and object type attributes, which could be abused through a crafted link on admin user and term screens. Update recommended.
-
