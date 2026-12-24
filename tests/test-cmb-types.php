@@ -504,6 +504,87 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertSame( '', $sanitizer->textarea_code() );
 	}
 
+	public function test_textarea_sanitization_keeps_attributes_of_slashed_input() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p><a class="notice" href="https://example.org/?a=1&amp;b=2">L\'ufficio</a></p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		// The metadata API unslashes on save, so compare the unslashed result.
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	public function test_textarea_sanitization_keeps_backslashes() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p>C:\Documents\School</p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	/**
+	 * Saves the way a form submission does, and reads back what was stored.
+	 *
+	 * @dataProvider data_html_field_storage
+	 */
+	public function test_html_fields_store_submitted_attributes( $object_type ) {
+		$html      = '<p class="a b"><a href="https://example.org/?a=1&amp;b=2" title="Home page">L\'ufficio</a> "C:\Docs"</p><p title="C:\Docs\\">x</p>';
+		$object_id = 'post' === $object_type ? $this->factory->post->create() : 'cmb2_html_fields_test';
+
+		$cmb = new CMB2( array(
+			'id'           => 'html_fields_test',
+			'object_types' => array( $object_type ),
+			'fields'       => array(
+				'area'   => array( 'id' => 'area', 'type' => 'textarea' ),
+				'small'  => array( 'id' => 'small', 'type' => 'textarea_small' ),
+				'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+				'embed'  => array( 'id' => 'embed', 'type' => 'oembed' ),
+				'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+				'group'  => array(
+					'id'     => 'group',
+					'type'   => 'group',
+					'fields' => array(
+						'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+						'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+					),
+				),
+			),
+		) );
+
+		$values = array(
+			'area'   => $html,
+			'small'  => $html,
+			'editor' => $html,
+			'embed'  => $html,
+			'rows'   => array( $html, $html ),
+			'group'  => array(
+				array(
+					'editor' => $html,
+					'rows'   => array( $html ),
+				),
+			),
+		);
+
+		// Corruption compounds on each save, so save more than once.
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+
+		$stored = array();
+		foreach ( array_keys( $values ) as $key ) {
+			$stored[ $key ] = 'post' === $object_type
+				? get_post_meta( $object_id, $key, true )
+				: cmb2_get_option( $object_id, $key );
+		}
+
+		$this->assertSame( $values, $stored );
+	}
+
+	public function data_html_field_storage() {
+		return array(
+			'post meta'    => array( 'post' ),
+			'options page' => array( 'options-page' ),
+		);
+	}
+
 	public function test_wysiwyg_field() {
 
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
