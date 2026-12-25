@@ -2,7 +2,10 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
-*
+
+### Bug Fixes
+
+* Fixed a field's `'render_class'` rendering itself without end when its field type renders through another type: all `taxonomy_*` types and `text_datetime_timestamp_timezone`, and custom classes that call e.g. `$this->types->select()`. `'render_class'` is now only used for the field's own type (once per repeatable row), and the types it renders through use their default class, which is also what the `cmb2_render_class_{$fieldtype}` filter receives for them. A class that already handled being used again for the nested type no longer gets that second call; use the filter to override the nested type. Props [@akzarma](https://github.com/akzarma). Fixes [#1576](https://github.com/CMB2/CMB2/issues/1576) ([#1596](https://github.com/CMB2/CMB2/pull/1596)).
 
 ## [2.13.6 - 2026-12-24](https://github.com/CMB2/CMB2/releases/tag/v2.13.6)
 
