@@ -493,3 +493,38 @@ placeholder textarea. The group editor template's value slot is the escaped
 entities such as `&amp;` were decoded on load before (and saved decoded on the
 next save), and a literal `</textarea>` ended the editor. Non-group `wysiwyg`
 fields are unchanged.
+
+## C16 — `cmb2-scripts` prints only after `CMB2_JS::enqueue()`, and its dependents wait for it
+
+**Rule:** CMB2 JS can only print after `CMB2_JS::enqueue()` runs on
+`admin_footer`/`wp_footer`. Fields add their script dependencies
+(`CMB2_JS::add_dependencies()`) while they render, and `enqueue()` localizes
+`cmb2_l10` from the fields' data. `CMB2_JS::register()` registers the handle
+early (`admin_enqueue_scripts` and `wp_enqueue_scripts`, hooked in
+`helper-functions.php`) so core's 6.9.1 unregistered-dependency check passes.
+The hooks are not per-box (C1): a form can create its box while the content
+renders, after the head has printed. An early registration is printable, so `hold_until_enqueued()`
+filters `print_scripts_array` to drop `cmb2-scripts` and every script whose
+dependency tree reaches it until `enqueue()` has run. Held scripts stay queued,
+and the footer print picks them up. Hold at the print list, not with a one-shot
+hook: the block editor screens fire `wp_print_scripts` from
+`_wp_get_iframed_editor_assets()` before `admin_enqueue_scripts`, and a direct
+`wp_print_scripts( $handle )` ignores groups. `enqueue()` writes the collected
+dependencies onto CMB2's own early registration, because a second
+`wp_enqueue_script()` with deps doesn't update an existing handle, and leaves a
+handle another plugin registered first, or replaced after `register()`,
+untouched and unheld: ownership is the registration object's identity, not a
+flag.
+
+**Canonical example:** `CMB2_JS::register()`, `hold_until_enqueued()` and
+`enqueue()`. Pinned by `tests/test-cmb-js.php`, which drives the real
+`print_head_scripts()` and `_wp_get_iframed_editor_assets()`. Firing
+`wp_print_scripts` directly in a test skips core's `did_action()` guard and
+hides the block-editor case.
+
+**Blast radius:** a developer's script enqueued for the head with
+`cmb2-scripts` as a dependency prints in the footer after it, which is where
+core printed it before CMB2 registered the handle early. A dependent on a page
+where `enqueue()` never runs (a front-end page with no CMB2 form) is never
+printed, as before, but no longer triggers core's notice. Letting CMB2 JS print
+before `enqueue()` breaks CMB2 fields on any page with such a script.

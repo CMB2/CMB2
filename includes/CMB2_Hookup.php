@@ -283,6 +283,9 @@ class CMB2_Hookup extends CMB2_Hookup_Base {
 	 * @since  2.0.7
 	 */
 	protected static function register_js() {
+		// Ahead of the guard, which only covers the footer hook. register() is idempotent.
+		CMB2_JS::register();
+
 		if ( self::$js_registration_done ) {
 			return;
 		}

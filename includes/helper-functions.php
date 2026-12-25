@@ -444,3 +444,10 @@ if ( ! function_exists( 'date_timestamp_get' ) ) {
 function cmb2_sanitize_option_passthrough( $value ) {
 	return $value;
 }
+
+/*
+ * Not tied to a box: a form can create its box while the page content renders,
+ * after the head has printed the scripts that depend on cmb2-scripts.
+ */
+add_action( 'wp_enqueue_scripts', array( 'CMB2_JS', 'register' ), 8 );
+add_action( 'admin_enqueue_scripts', array( 'CMB2_JS', 'register' ), 8 );
