@@ -20,7 +20,7 @@
  *               Bill Erickson (@billerickson / billerickson.net)
  *               Andrew Norcross (@norcross / andrewnorcross.com)
  *
- * Version:      2.13.4
+ * Version:      2.13.6
  *
  * Text Domain:  cmb2
  * Domain Path:  languages
@@ -74,7 +74,7 @@ if ( ! class_exists( 'CMB2_Bootstrap_2140_Develop', false ) ) {
 		 * @var   string
 		 * @since 1.0.0
 		 */
-		const VERSION = '2.13.4';
+		const VERSION = '2.13.6';
 
 		/**
 		 * Current version hook priority.
@@ -83,7 +83,7 @@ if ( ! class_exists( 'CMB2_Bootstrap_2140_Develop', false ) ) {
 		 * @var   int
 		 * @since 2.0.0
 		 */
-		const PRIORITY = 9951;
+		const PRIORITY = 9949;
 
 		/**
 		 * Single instance of the CMB2_Bootstrap_2140_Develop object
