@@ -70,7 +70,8 @@ minute, with the code in one `<details>`. In this order:
 5. **The invitation**: one concrete next step, and that saying no is fine. For
    a plugin, that is publishing it and opening a PR to add it to the extension
    list in `README.md`. For a snippet, it is a PR to the Snippet Library.
-6. **Next time**: ask them to open an issue before writing a feature.
+6. **Next time**: link "Try an extension first" in `CONTRIBUTING.md`, and ask them
+   to open an issue before writing a feature.
 7. **What happens to the issue.** Leave it open until the plugin or snippet
    exists, then link that and close it.
 
