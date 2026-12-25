@@ -22,6 +22,18 @@ How to report a bug
 4. If helpful, include a screenshot. Annotate the screenshot for clarity.
 
 
+Adding new functionality? Try an extension first
+---
+CMB2 core stays small on purpose, because anything added to it has to be maintained for good. Most new functionality works better outside core, so before you write a pull request for a new field type, field argument, box property or setting:
+
+1. **Check whether the existing hooks can do it.** Custom field types, the `render_class` field argument, and filters such as `cmb2_override_meta_save` and `cmb2_sanitize_{$type}` cover a lot. See the [documentation](https://cmb2.io/docs/Home).
+2. **If they can, build it outside core:**
+	* Something people would install as is: publish it as your own extension plugin, then open a pull request to add it to the lists in [`README.md`](README.md).
+	* A short piece of code to copy and adapt: submit it to the [CMB2 Snippet Library](https://github.com/CMB2/CMB2-Snippet-Library).
+3. **If they can't, [open an issue](https://github.com/CMB2/CMB2/issues/new/choose) before you write the code.** Say what you tried and which hook is missing. Often the right change to core is a new hook that makes the extension possible.
+
+Pull requests that add functionality an extension could provide will usually be closed with a suggestion to publish it that way. Bug fixes don't need any of this.
+
 How to contribute to CMB2
 ---
 All contributions welcome. New to CMB2? Look for issues labeled [help wanted](https://github.com/CMB2/CMB2/labels/help%20wanted), and keep your first pull requests small.
@@ -39,7 +51,7 @@ If you would like to submit a pull request, please follow the steps below.
 	4. When committing, reference your issue (if present) and include a note about the fix.
 6. [Submit a pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request), and fill in every section of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md): motivation, risk level, and how you tested it.
 
-**Note:** You may gain more ground and avoid unnecessary effort if you first open an issue with the proposed changes, but this step is not necessary.
+**Note:** For a bug fix, opening an issue first is helpful but not required. For new functionality, see [Try an extension first](#adding-new-functionality-try-an-extension-first).
 
 What we expect from a pull request
 ---
