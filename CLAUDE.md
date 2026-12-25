@@ -268,6 +268,7 @@ renamed:
 - `.agents/skills/cmb2-local-testing` → `.claude/skills/cmb2-local-testing`
 - `.agents/skills/cmb2-release` → `.claude/skills/cmb2-release`
 - `.agents/skills/cmb2-security-fix` → `.claude/skills/cmb2-security-fix`
+- `.agents/skills/decline-to-extension` → `.claude/skills/decline-to-extension`
 - `.agents/skills/review-pr` → `.claude/skills/review-pr`
 
 ## Conventions & Blast Radius — READ CONVENTIONS.md FIRST
@@ -293,6 +294,11 @@ every PR description is a set of claims to check, not a summary to trust. A
 contributor PR is held to the bar in `CONTRIBUTING.md` → "What we expect from
 a pull request".
 
+- **New functionality: decide where it belongs first.** When a PR adds a field
+  type, argument, property or setting instead of fixing a bug, use the
+  `decline-to-extension` skill before reviewing its code. Many features work
+  better as an extension plugin or a Snippet Library entry, and the author
+  should hear that before a review round. Declining is Justin's decision.
 - **Check the diagnosis against the code.** Trace the stated root cause through
   the real call path, e.g. `save_fields()` → `process_fields()` →
   `remove_data()` → `CMB2_Options`. A fix that works for a reason the author
