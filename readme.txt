@@ -4,8 +4,8 @@ Donate link:       https://cmb2.io
 Tags:              metaboxes, forms, fields, options, settings
 Requires at least: 3.8.0
 Requires PHP:      7.4
-Tested up to:      7.1
-Stable tag:        2.13.4
+Tested up to:      7.2
+Stable tag:        2.13.6
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,7 @@ If you are looking to provide language translation files, Please do so via [Word
 
 * [CMB Field Type: Slider](https://github.com/qmatt/cmb2-field-slider) from [mattkrupnik](https://github.com/mattkrupnik/): Adds a jQuery UI Slider field.
 * [WDS CMB2 Date Range Field](https://github.com/CMB2/CMB2-Date-Range-Field) from [dustyf](https://github.com/dustyf) of [WebDevStudios](https://github.com/WebDevStudios): Adds a date range field.
+* [CMB2 Jalali Date](https://github.com/ali-niyazi/cmb2-jalali-date) by [ali-niyazi](https://github.com/ali-niyazi): Adds the `jalali_date_timestamp` field type for Jalali/Persian dates with canonical Unix timestamp storage.
 * [CMB2 Remote Image Select](https://github.com/CMB2/CMB2-Remote-Image-Select-Field) from [JayWood](https://github.com/JayWood) of [WebDevStudios](https://github.com/WebDevStudios): Allows users to enter a URL in a text field and select a single image for use in post meta. Similar to Facebook's featured image selector.
 * [CMB Field Type: Sorter](https://wordpress.org/plugins/cmb-field-type-sorter/): This plugin gives you two CMB field types based on the Sorter script.
 * [CMB Field Type: Tags](https://github.com/florianbeck/cmb2-field-type-tags): WordPress-Tags-like field type for CMB2. _note: this does not set the post tags, but simply provides a unique text input_
@@ -138,6 +139,30 @@ If including the library in your plugin or theme:
 FAQ's usually end up in the [github wiki](https://github.com/CMB2/CMB2/wiki).
 
 == Changelog ==
+
+### 2.13.6
+
+#### Enhancements
+* Tested up to WordPress 7.2.
+
+#### Bug Fixes
+* Fixed `textarea`, `textarea_small`, `wysiwyg` and `oembed` fields (including repeatable fields and fields inside a group) corrupting HTML attributes on every save on WordPress 7.2: classes were lost and links broke. The value is now unslashed before `wp_kses_post()` and slashed again afterwards, the same order core uses for post content. Content that was already corrupted is not repaired and has to be corrected by hand or restored from a backup. Props [@BITNBIT](https://github.com/BITNBIT), [@angryaxi](https://github.com/angryaxi), [@absolutewebsites](https://github.com/absolutewebsites). Fixes [#1591](https://github.com/CMB2/CMB2/issues/1591) ([#1592](https://github.com/CMB2/CMB2/pull/1592)).
+  * Behavior on WordPress 7.1 and earlier is unchanged. On WordPress 7.2 with the legacy parser forced (`wp_kses_force_legacy_parser`), a backslash directly before the closing double quote of an attribute is now removed, as core does for post content.
+  * On WordPress 7.2, a custom `sanitization_cb` or `cmb2_sanitize_{$type}` filter that calls `wp_kses_post()` on the slashed value it receives has the same problem and is not fixed by this release. Use `wp_slash( wp_kses_post_deep( wp_unslash( $value ) ) )`.
+  * On WordPress 7.2, quotes inside HTML attributes are slashed, like the rest of the value, in what `CMB2::get_sanitized_values()` returns and in what the `cmb2_override_meta_save` filters receive.
+  * On WordPress 7.2, `CMB2::get_sanitized_values()` now removes single backslashes from unslashed values (`C:\Docs` becomes `C:Docs`), as saving them already did. Pass slashed values, as for `update_post_meta()`.
+
+### 2.13.5
+
+#### Enhancements
+* [Development] Fixed the PHPUnit CI legs that test against the latest WordPress: they now use the test suite tagged for the latest stable release instead of wordpress-develop trunk, which can require core APIs a stable release does not have yet.
+
+#### Bug Fixes
+* Fixed `multicheck` and `multicheck_inline` fields (including inside a group) not saving when the only checked option has the value `0`. Non-repeatable array values that hold only `0` or `'0'`, such as from custom field types, are no longer treated as empty and deleted on save. Such a field now stores `array( '0' )`, so `metadata_exists()` returns true, `cmb2_save_field` reports `updated` instead of `removed`, and a field with a `default` no longer falls back to that default when only `0` is checked. Props [@faisalahammad](https://github.com/faisalahammad). Fixes [#1535](https://github.com/CMB2/CMB2/issues/1535) ([#1572](https://github.com/CMB2/CMB2/pull/1572)).
+* Fixed repeatable fields (including repeatable fields in a group) dropping a `0` or `'0'` entry on save and not showing a saved `0` row on the edit screen, so the next save removed it. A `0` entry is now kept and passed to the field type's sanitizer like any other entry: repeatable `text_url` stores the field `default` (or `false`), `text_email` stores `''`, `text_date_timestamp` stores timestamp `0`, and a `text_datetime_timestamp` row that parses to epoch `0` is kept (the edit screen still shows a `0` timestamp as empty, so re-saving the form removes that row). Custom `sanitization_cb` callbacks and `cmb2_sanitize_{$type}` filters now receive `'0'` entries in repeatable arrays, and `sanitization_cb => false` stores them. A repeatable `text_money` entry of `0` now saves as `0.00` instead of being removed. Props [@faisalahammad](https://github.com/faisalahammad) ([#1574](https://github.com/CMB2/CMB2/pull/1574)).
+* Fixed a repeatable field saving its hidden "empty row" template as an extra row on every save. This happened when the template had a value, such as a repeatable `select` without `show_option_none` (its first option was saved) or a field with a `default`. The template row's inputs are now rendered with `disabled` and a `data-cmb2-template` attribute, so the browser does not submit them, and the Add Row button enables them. Custom JavaScript that copies `.empty-row` itself, instead of using the Add Row button, must remove `disabled` from inputs that have `data-cmb2-template`. Props [@faisalahammad](https://github.com/faisalahammad) ([#1574](https://github.com/CMB2/CMB2/pull/1574)).
+* Fixed `wysiwyg` fields inside a group not escaping their saved value in the editor. The editor now loads the content exactly as saved: entities such as `&amp;` are no longer decoded on load (and then saved decoded), and saved markup such as a `</textarea>` tag stays inside the editor. Props Jakub Herman (via Wordfence). [CVE-2026-116761](https://www.cve.org/CVERecord?id=CVE-2026-116761).
+* Fixed removing the only row of a repeatable field inside a group adding an empty row to the other repeatable fields in that group and its other entries. The reset now fires `cmb2_add_row` once, on the clicked field's table, instead of once per repeatable table in the group, and removing the last row while the field's Add Row button is `disabled` now does nothing instead of throwing `Maximum call stack size exceeded`. Props [@faisalahammad](https://github.com/faisalahammad). Fixes [#1515](https://github.com/CMB2/CMB2/issues/1515) ([#1573](https://github.com/CMB2/CMB2/pull/1573)).
 
 ### 2.13.4
 
@@ -427,8 +452,8 @@ For the changelog of versions prior to 2.3.0, see [CHANGELOG.md](https://github.
 
 == Upgrade Notice ==
 
-= 2.13.4 =
-Security release: escapes the oEmbed field's object ID and object type attributes, which could be abused through a crafted link on admin user and term screens. Update recommended.
+= 2.13.6 =
+Fixes textarea, textarea_small, wysiwyg and oembed fields losing HTML classes and breaking links each time they are saved on WordPress 7.2. Update before saving any form with these fields on WordPress 7.2; content already changed is not repaired.
 
-= 2.13.3 =
-Security update: CMB2 REST endpoints now reject requests that target an object type or option key a box is not registered for. Update recommended for all sites.
+= 2.13.5 =
+Security release: fixes stored cross-site scripting in grouped wysiwyg fields. On sites that render a front-end CMB2 form (`cmb2_get_metabox_form()`) with such a field, an unauthenticated visitor could save markup that runs for anyone viewing that form or the post's edit screen. Update recommended.

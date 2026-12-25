@@ -446,7 +446,20 @@ class CMB2_Sanitize {
 	 * @return string       Sanitized data
 	 */
 	public function textarea() {
-		return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : ( $this->value !== null ? wp_kses_post( $this->value ) : '' );
+		if ( null === $this->value ) {
+			return '';
+		}
+
+		if ( ! CMB2_Utils::wp_at_least( '7.2' ) ) {
+			return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : wp_kses_post( $this->value );
+		}
+
+		// Values arrive slashed from $_POST. Since WordPress 7.2, wp_kses() uses the HTML API by default and
+		// no longer turns \" into ", so slashed input leaves the slash and quote in the attribute value.
+		// Slashes are restored afterwards because the metadata and options APIs unslash on save.
+		$value = wp_unslash( $this->value );
+
+		return wp_slash( is_array( $value ) ? array_map( 'wp_kses_post', $value ) : wp_kses_post( $value ) );
 	}
 
 	/**
