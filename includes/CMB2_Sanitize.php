@@ -256,6 +256,8 @@ class CMB2_Sanitize {
 	 * @return string Empty string or sanitized money value
 	 */
 	public function text_money() {
+		// A lone 0 is removed like an empty value, not saved as 0.00 (#457, #577).
+		// Repeatable entries keep 0; see C14.
 		if ( ! $this->value ) {
 			return '';
 		}
@@ -272,7 +274,7 @@ class CMB2_Sanitize {
 		// for repeatable.
 		if ( is_array( $this->value ) ) {
 			foreach ( $this->value as $key => $val ) {
-				if ( $val ) {
+				if ( CMB2_Utils::notempty( $val ) ) {
 					$this->value[ $key ] = number_format_i18n( (float) str_ireplace( $search, $replace, $val ), 2 );
 				}
 			}
@@ -444,7 +446,20 @@ class CMB2_Sanitize {
 	 * @return string       Sanitized data
 	 */
 	public function textarea() {
-		return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : ( $this->value !== null ? wp_kses_post( $this->value ) : '' );
+		if ( null === $this->value ) {
+			return '';
+		}
+
+		if ( ! CMB2_Utils::wp_at_least( '7.2' ) ) {
+			return is_array( $this->value ) ? array_map( 'wp_kses_post', $this->value ) : wp_kses_post( $this->value );
+		}
+
+		// Values arrive slashed from $_POST. Since WordPress 7.2, wp_kses() uses the HTML API by default and
+		// no longer turns \" into ", so slashed input leaves the slash and quote in the attribute value.
+		// Slashes are restored afterwards because the metadata and options APIs unslash on save.
+		$value = wp_unslash( $this->value );
+
+		return wp_slash( is_array( $value ) ? array_map( 'wp_kses_post', $value ) : wp_kses_post( $value ) );
 	}
 
 	/**
@@ -591,9 +606,9 @@ class CMB2_Sanitize {
 
 		$new_value = array();
 		foreach ( $values_array as $this->value ) {
-			if ( $this->value ) {
+			if ( CMB2_Utils::notempty( $this->value ) ) {
 				$val = $this->$method( true );
-				if ( ! empty( $val ) ) {
+				if ( CMB2_Utils::notempty( $val ) ) {
 					$new_value[] = $val;
 				}
 			}

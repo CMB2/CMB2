@@ -46,4 +46,36 @@ add_action('plugins_loaded', function () {
 		'closed' => true,
 	]);
 	$closed->addField('text');
+
+	$group = new CMB2_Integration_Box([
+		'id'            => $prefix . 'group_repeatable',
+		'title'         => 'Group Repeatable',
+		'object_types'  => [ 'post' ],
+	]);
+	$group->addField('group', [
+		'repeatable' => true,
+		'fields' => [
+			[ 'id' => 'first', 'name' => 'First', 'type' => 'text', 'repeatable' => true, 'default' => 'DEF-A' ],
+			[ 'id' => 'second', 'name' => 'Second', 'type' => 'text', 'repeatable' => true ],
+		],
+	]);
+	$group->addField('text', [
+		'id'         => 'top_repeat',
+		'name'       => 'Top Repeat',
+		'repeatable' => true,
+		'default'    => 'TOP-DEF',
+	]);
+
+	// Pages only, so the post screen the visual snapshots cover stays unchanged.
+	$group_wysiwyg = new CMB2_Integration_Box([
+		'id'            => $prefix . 'group_wysiwyg',
+		'title'         => 'Group Wysiwyg',
+		'object_types'  => [ 'page' ],
+	]);
+	$group_wysiwyg->addField('group', [
+		'id'     => 'group_wysiwyg',
+		'fields' => [
+			[ 'id' => 'txt', 'name' => 'Text', 'type' => 'wysiwyg', 'options' => [ 'tinymce' => false ] ],
+		],
+	]);
 });

@@ -66,7 +66,7 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 						</div>
 						<div class="cmb-row empty-row hidden">
 							<div class="cmb-td">
-								<input type="text" class="regular-text" name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="" data-hash=\'7pbortq7uk50\'/>
+								<input type="text" class="regular-text" name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="" data-hash=\'7pbortq7uk50\' disabled="disabled" data-cmb2-template=\'1\'/>
 							</div>
 							<div class="cmb-td cmb-remove-row">
 								<button type="button" class="button-secondary cmb-remove-row-button" title="' . esc_attr__( 'Remove Row', 'cmb2' ) . '">' . esc_html__( 'Remove', 'cmb2' ) . '</button>
@@ -82,6 +82,75 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		';
 
 		$this->assertHTMLstringsAreEqual( $expected_field, $this->render_field( $field ) );
+	}
+
+	public function test_repeatable_field_renders_zero_value_row() {
+		$this->field_test['fields'][0]['repeatable'] = true;
+		$cmb   = new CMB2( $this->field_test );
+		$field = cmb2_get_field( $this->field_test['id'], 'field_test_field', $this->post_id );
+
+		$field->save_field( array( 'a', '0', 'b' ) );
+		$html = $this->render_field( $field );
+
+		// Rows 0-2 are the saved rows. Row 3 is the hidden empty-row template.
+		$this->assertStringContainsString( 'name="field_test_field[1]" id="field_test_field_1" data-iterator="1" value="0"', $html );
+		$this->assertStringContainsString( 'name="field_test_field[2]" id="field_test_field_2" data-iterator="2" value="b"', $html );
+		$this->assertStringContainsString( 'name="field_test_field[3]" id="field_test_field_3" data-iterator="3" value=""', $html );
+	}
+
+	/**
+	 * The hidden empty-row template must not be submitted with the form, or its
+	 * value (a '0' default, or the first select option) is saved as a new row.
+	 */
+	public function test_repeatable_field_form_save_does_not_add_template_row() {
+		$tests = array(
+			array( array( 'type' => 'select', 'options' => array( 'No', 'Yes' ) ), array( '1' ) ),
+			array( array( 'type' => 'select', 'options' => array( 'a' => 'A', 'b' => 'B' ) ), array( 'b' ) ),
+			array( array( 'type' => 'text', 'default' => '0' ), array( 'a' ) ),
+			array( array( 'type' => 'select', 'options' => array( 'No', 'Yes' ), 'attributes' => array( 'disabled' => false ) ), array( '1' ) ),
+		);
+
+		foreach ( $tests as $test ) {
+			list( $args, $saved ) = $test;
+
+			delete_post_meta( $this->post_id, 'field_test_field' );
+			$this->field_test['fields'][0] = array_merge( $this->field_test['fields'][0], $args, array( 'repeatable' => true ) );
+			$cmb   = new CMB2( $this->field_test );
+			$field = cmb2_get_field( $this->field_test['id'], 'field_test_field', $this->post_id );
+
+			$field->save_field( $saved );
+			$field->save_field( $this->posted_values( $this->render_field( $field ), 'field_test_field' ) );
+
+			$this->assertSame( $saved, $field->get_data(), $args['type'] );
+		}
+	}
+
+	/**
+	 * Returns the values a browser would submit for a field's inputs.
+	 *
+	 * @param string $html Rendered field markup.
+	 * @param string $name Field name.
+	 * @return array
+	 */
+	protected function posted_values( $html, $name ) {
+		$doc = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$doc->loadHTML( $html );
+		libxml_clear_errors();
+
+		$xpath  = new DOMXPath( $doc );
+		$values = array();
+		foreach ( $xpath->query( '//*[starts-with(@name, "' . $name . '[") and not(@disabled)]' ) as $el ) {
+			if ( 'select' === $el->nodeName ) {
+				$option   = $xpath->query( './/option[@selected]', $el )->item( 0 );
+				$option   = $option ? $option : $xpath->query( './/option', $el )->item( 0 );
+				$values[] = $option->getAttribute( 'value' );
+			} else {
+				$values[] = $el->getAttribute( 'value' );
+			}
+		}
+
+		return $values;
 	}
 
 	/**
@@ -395,6 +464,10 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$field->save_field( '0' );
 		$this->assertEquals( '', get_post_meta( $this->post_id, $this->text_type_field['id'], 1 ) );
 
+		// An empty money field is still removed, not saved as 0.00.
+		$field->save_field( '' );
+		$this->assertFalse( metadata_exists( 'post', $this->post_id, $this->text_type_field['id'] ) );
+
 	}
 
 	public function test_textarea_small_field() {
@@ -431,6 +504,87 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertSame( '', $sanitizer->textarea_code() );
 	}
 
+	public function test_textarea_sanitization_keeps_attributes_of_slashed_input() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p><a class="notice" href="https://example.org/?a=1&amp;b=2">L\'ufficio</a></p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		// The metadata API unslashes on save, so compare the unslashed result.
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	public function test_textarea_sanitization_keeps_backslashes() {
+		$field     = $this->get_field_object( 'wysiwyg' );
+		$html      = '<p>C:\Documents\School</p>';
+		$sanitizer = new CMB2_Sanitize( $field, wp_slash( $html ) );
+
+		$this->assertSame( $html, wp_unslash( $sanitizer->textarea() ) );
+	}
+
+	/**
+	 * Saves the way a form submission does, and reads back what was stored.
+	 *
+	 * @dataProvider data_html_field_storage
+	 */
+	public function test_html_fields_store_submitted_attributes( $object_type ) {
+		$html      = '<p class="a b"><a href="https://example.org/?a=1&amp;b=2" title="Home page">L\'ufficio</a> "C:\Docs"</p><p title="C:\Docs\\">x</p>';
+		$object_id = 'post' === $object_type ? $this->factory->post->create() : 'cmb2_html_fields_test';
+
+		$cmb = new CMB2( array(
+			'id'           => 'html_fields_test',
+			'object_types' => array( $object_type ),
+			'fields'       => array(
+				'area'   => array( 'id' => 'area', 'type' => 'textarea' ),
+				'small'  => array( 'id' => 'small', 'type' => 'textarea_small' ),
+				'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+				'embed'  => array( 'id' => 'embed', 'type' => 'oembed' ),
+				'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+				'group'  => array(
+					'id'     => 'group',
+					'type'   => 'group',
+					'fields' => array(
+						'editor' => array( 'id' => 'editor', 'type' => 'wysiwyg' ),
+						'rows'   => array( 'id' => 'rows', 'type' => 'textarea', 'repeatable' => true ),
+					),
+				),
+			),
+		) );
+
+		$values = array(
+			'area'   => $html,
+			'small'  => $html,
+			'editor' => $html,
+			'embed'  => $html,
+			'rows'   => array( $html, $html ),
+			'group'  => array(
+				array(
+					'editor' => $html,
+					'rows'   => array( $html ),
+				),
+			),
+		);
+
+		// Corruption compounds on each save, so save more than once.
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+		$cmb->save_fields( $object_id, $object_type, wp_slash( $values ) );
+
+		$stored = array();
+		foreach ( array_keys( $values ) as $key ) {
+			$stored[ $key ] = 'post' === $object_type
+				? get_post_meta( $object_id, $key, true )
+				: cmb2_get_option( $object_id, $key );
+		}
+
+		$this->assertSame( $values, $stored );
+	}
+
+	public function data_html_field_storage() {
+		return array(
+			'post meta'    => array( 'post' ),
+			'options page' => array( 'options-page' ),
+		);
+	}
+
 	public function test_wysiwyg_field() {
 
 		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
@@ -458,6 +612,55 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 			<p class="cmb2-metabox-description">This is a description</p>',
 			$this->capture_render( array( $type, 'render' ) )
 		);
+	}
+
+	protected function get_group_wysiwyg_field( $stored ) {
+		$cmb = new_cmb2_box( array(
+			'id'           => 'group_wysiwyg_box',
+			'object_types' => array( 'post' ),
+		) );
+		$group_id = $cmb->add_field( array(
+			'id'   => 'group_wysiwyg',
+			'type' => 'group',
+		) );
+		$sub_field = array(
+			'id'   => 'txt',
+			'type' => 'wysiwyg',
+		);
+		$cmb->add_group_field( $group_id, $sub_field );
+
+		update_post_meta( $this->post_id, 'group_wysiwyg', array( array( 'txt' => $stored ) ) );
+		$cmb->object_id( $this->post_id );
+
+		$group        = $cmb->get_field( 'group_wysiwyg' );
+		$group->index = 0;
+
+		return $cmb->get_field( $sub_field, $group );
+	}
+
+	public function test_group_wysiwyg_placeholder_value_is_textarea_escaped() {
+		// Rendering a grouped wysiwyg registers script dependencies in static state that test_js_dependencies() would otherwise see.
+		$dependencies = Test_CMB2_JS::dependencies();
+
+		$stored = '&lt;/textarea&gt;<b>bold</b></textarea>';
+		$field  = $this->get_group_wysiwyg_field( $stored );
+
+		$output = $this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) );
+
+		Test_CMB2_JS::set_dependencies( $dependencies );
+
+		$this->assertStringContainsString( esc_textarea( $stored ) . '</textarea>', $output );
+		$this->assertStringNotContainsString( '<b>bold</b>', $output );
+	}
+
+	public function test_group_wysiwyg_template_escapes_value_slot() {
+		$field = $this->get_group_wysiwyg_field( 'value' );
+		$type  = new CMB2_Type_Wysiwyg( $this->get_field_type_object( $field ) );
+
+		$template = $this->capture_render( array( $type, 'add_wysiwyg_template_for_group' ) );
+
+		$this->assertStringContainsString( '>{{ data.value }}</textarea>', $template );
+		$this->assertStringNotContainsString( '{{{ data.value }}}', $template );
 	}
 
 	public function test_text_date_timestamp_field_after_value_update() {
