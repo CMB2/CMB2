@@ -1632,6 +1632,102 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		$this->assertHTMLstringsAreEqual( $expected, $this->capture_render( array( $types, 'render' ) ) );
 	}
 
+	/**
+	 * A render_class which extends the class of its field type is used once, and the types it
+	 * renders through keep their default class.
+	 *
+	 * @dataProvider data_render_class_types
+	 */
+	public function test_render_class_is_only_used_for_the_type_of_the_field( $type, $render_class ) {
+		$field_args = array(
+			'name'     => 'Name',
+			'id'       => 'field_test_field',
+			'type'     => $type,
+			'taxonomy' => 'category',
+			'options'  => array(
+				'one' => 'One',
+				'two' => 'Two',
+			),
+		);
+
+		$default = $this->render_box_with_field( $field_args );
+		$custom  = $this->render_box_with_field( $field_args + array( 'render_class' => $render_class ) );
+
+		$this->assertSame( 1, substr_count( $custom, "<!-- $render_class -->" ) );
+		$this->assertSame( $default, str_replace( "<!-- $render_class -->", '', $custom ) );
+	}
+
+	public function data_render_class_types() {
+		return array(
+			'taxonomy_select'                  => array( 'taxonomy_select', 'Test_CMB2_Render_Taxonomy_Select' ),
+			'taxonomy_select_hierarchical'     => array( 'taxonomy_select_hierarchical', 'Test_CMB2_Render_Taxonomy_Select_Hierarchical' ),
+			'taxonomy_radio'                   => array( 'taxonomy_radio', 'Test_CMB2_Render_Taxonomy_Radio' ),
+			'taxonomy_radio_inline'            => array( 'taxonomy_radio_inline', 'Test_CMB2_Render_Taxonomy_Radio' ),
+			'taxonomy_radio_hierarchical'      => array( 'taxonomy_radio_hierarchical', 'Test_CMB2_Render_Taxonomy_Radio_Hierarchical' ),
+			'taxonomy_multicheck'              => array( 'taxonomy_multicheck', 'Test_CMB2_Render_Taxonomy_Multicheck' ),
+			'taxonomy_multicheck_inline'       => array( 'taxonomy_multicheck_inline', 'Test_CMB2_Render_Taxonomy_Multicheck' ),
+			'taxonomy_multicheck_hierarchical' => array( 'taxonomy_multicheck_hierarchical', 'Test_CMB2_Render_Taxonomy_Multicheck_Hierarchical' ),
+			'text_datetime_timestamp_timezone' => array( 'text_datetime_timestamp_timezone', 'Test_CMB2_Render_Datetime_Timezone' ),
+			// Does not render through another type, but looks up its class as 'multicheck'.
+			'multicheck_inline'                => array( 'multicheck_inline', 'Test_CMB2_Render_Multicheck' ),
+		);
+	}
+
+	public function test_render_class_is_used_for_each_repeatable_row() {
+		$output = $this->render_box_with_field( array(
+			'name'         => 'Name',
+			'id'           => 'field_test_field',
+			'type'         => 'text_datetime_timestamp_timezone',
+			'repeatable'   => true,
+			'render_class' => 'Test_CMB2_Render_Datetime_Timezone',
+		) );
+
+		// The first row and the hidden template row.
+		$this->assertSame( 2, substr_count( $output, '<!-- Test_CMB2_Render_Datetime_Timezone -->' ) );
+		$this->assertSame( 2, substr_count( $output, '<select' ) );
+	}
+
+	public function test_render_class_of_a_custom_type_can_render_through_other_types() {
+		$output = $this->render_box_with_field( array(
+			'name'         => 'Name',
+			'id'           => 'field_test_field',
+			'type'         => 'test_custom',
+			'taxonomy'     => 'category',
+			'render_class' => 'Test_CMB2_Render_Taxonomy_Select',
+		) );
+
+		$this->assertSame( 1, substr_count( $output, '<!-- Test_CMB2_Render_Taxonomy_Select -->' ) );
+		$this->assertSame( 1, substr_count( $output, '<select' ) );
+	}
+
+	public function test_render_class_filter_of_a_nested_type_gets_its_default_class() {
+		$classes = array();
+		add_filter( 'cmb2_render_class_select', function ( $render_class_name ) use ( &$classes ) {
+			$classes[] = $render_class_name;
+			return $render_class_name;
+		} );
+
+		$this->render_box_with_field( array(
+			'name'         => 'Name',
+			'id'           => 'field_test_field',
+			'type'         => 'taxonomy_select',
+			'taxonomy'     => 'category',
+			'render_class' => 'Test_CMB2_Render_Taxonomy_Select',
+		) );
+
+		$this->assertSame( array( 'CMB2_Type_Select' ), $classes );
+	}
+
+	protected function render_box_with_field( $field_args ) {
+		$cmb = new CMB2( array(
+			'id'           => 'render_class_test',
+			'object_types' => array( 'post' ),
+			'fields'       => array( $field_args ),
+		), $this->post_id );
+
+		return $this->capture_render( array( $cmb, 'show_form' ) );
+	}
+
 	public static function hey_macarena() {
 		echo 'hey macarena!';
 	}
@@ -1667,4 +1763,58 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 
 		return $terms;
 	}
+}
+
+/**
+ * Marks the output of a field type class, and throws instead of rendering inside itself.
+ */
+trait Test_CMB2_Render_Class {
+
+	protected static $rendering = false;
+
+	public function render( $args = array() ) {
+		if ( self::$rendering ) {
+			throw new Exception( __CLASS__ . ' was used again for a type it renders through.' );
+		}
+
+		self::$rendering = true;
+
+		try {
+			return '<!-- ' . __CLASS__ . ' -->' . parent::render( $args );
+		} finally {
+			self::$rendering = false;
+		}
+	}
+}
+
+class Test_CMB2_Render_Taxonomy_Select extends CMB2_Type_Taxonomy_Select {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Taxonomy_Select_Hierarchical extends CMB2_Type_Taxonomy_Select_Hierarchical {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Taxonomy_Radio extends CMB2_Type_Taxonomy_Radio {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Taxonomy_Radio_Hierarchical extends CMB2_Type_Taxonomy_Radio_Hierarchical {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Taxonomy_Multicheck extends CMB2_Type_Taxonomy_Multicheck {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Taxonomy_Multicheck_Hierarchical extends CMB2_Type_Taxonomy_Multicheck_Hierarchical {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Datetime_Timezone extends CMB2_Type_Text_Datetime_Timestamp_Timezone {
+	use Test_CMB2_Render_Class;
+}
+
+class Test_CMB2_Render_Multicheck extends CMB2_Type_Multicheck {
+	use Test_CMB2_Render_Class;
 }

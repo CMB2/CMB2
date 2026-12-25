@@ -98,6 +98,12 @@ class CMB2_Types {
 	 */
 	protected function _render() {
 		$this->field->peform_param_callback( 'before_field' );
+
+		// Each repeatable row starts with the field's own type again. See get_render_type_class().
+		if ( $this->field->args( 'render_class' ) ) {
+			$this->type = null;
+		}
+
 		echo $this->{$this->field->type()}();
 		$this->field->peform_param_callback( 'after_field' );
 	}
@@ -252,13 +258,19 @@ class CMB2_Types {
 	/**
 	 * Checks for the render type class to use for rendering the field.
 	 *
+	 * The field's 'render_class' is only used for the first type object of a render, which is
+	 * the field's own type. If that type renders through other types (e.g. taxonomy_select calls
+	 * select), those use their default class. Otherwise 'render_class' would render itself forever.
+	 *
 	 * @since  2.2.4
 	 * @param  string $fieldtype         The type of field being rendered.
 	 * @param  string $render_class_name The default field type class to use. Defaults to null.
 	 * @return string                    The field type class to use.
 	 */
 	public function get_render_type_class( $fieldtype, $render_class_name = null ) {
-		$render_class_name = $this->field->args( 'render_class' ) ? $this->field->args( 'render_class' ) : $render_class_name;
+		if ( $this->field->args( 'render_class' ) && ! is_object( $this->type ) ) {
+			$render_class_name = $this->field->args( 'render_class' );
+		}
 
 		if ( has_action( "cmb2_render_class_{$fieldtype}" ) ) {
 
