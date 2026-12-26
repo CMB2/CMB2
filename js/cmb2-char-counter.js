@@ -35,8 +35,23 @@ window.CMB2.charcounter = window.CMB2.charcounter || {};
 		var wysiwyg  = instance.editor && ! instance.editor.isHidden();
 
 		// Are we dealing with WYSIWYG visual editor, or textarea / WYSIWYG textarea?
-		var text     = wysiwyg ? instance.editor.getContent( { format: 'raw' } ) : cmb.$id( field_id ).val().trim();
+		// Only trim for word counts: for character counts, leading/trailing
+		// whitespace and newlines are characters too.
+		var text     = wysiwyg ? instance.editor.getContent( { format: 'raw' } ) : cmb.$id( field_id ).val();
+		if ( 'words' === instance.type ) {
+			text = text.trim();
+		}
 		var count    = wpCounter.count( text, instance.type );
+
+		// wp.utils.WordCounter's characters_including_spaces pattern
+		// excludes newline characters, so a textarea value's line breaks
+		// were not counted (and a max could be exceeded by adding them).
+		// Add them back for plain textarea/text fields. WYSIWYG raw
+		// content is HTML, where newlines are formatting, so leave it.
+		if ( ! wysiwyg && 'characters_including_spaces' === instance.type ) {
+			var newlines = text.match( /\n/g );
+			count += newlines ? newlines.length : 0;
+		}
 		var exceeded = instance.max && count > instance.max;
 
 		// Number remaining when max is defined
