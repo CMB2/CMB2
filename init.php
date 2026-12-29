@@ -1,4 +1,27 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	/*
+	 * Direct request only. Composer file-autoloads this file while CLI tools
+	 * run outside WordPress (no ABSPATH there either; see #1270). exit()
+	 * would abort that process. Unlike the other guards, an include must
+	 * fall through: return would skip the bootstrap class below. The
+	 * constructor returns on its own when add_action() does not exist.
+	 *
+	 * Compared as a filesystem path, never output. wp_unslash() is unavailable
+	 * outside WordPress.
+	 */
+	// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	if (
+		isset( $_SERVER['SCRIPT_FILENAME'] )
+		&& is_string( $_SERVER['SCRIPT_FILENAME'] )
+		&& '' !== $_SERVER['SCRIPT_FILENAME']
+		&& realpath( $_SERVER['SCRIPT_FILENAME'] ) === realpath( __FILE__ )
+	) {
+		exit; // Exit if accessed directly.
+	}
+	// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+}
+
 /**
  * The initation loader for CMB2, and the main plugin file.
  *
