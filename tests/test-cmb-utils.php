@@ -352,6 +352,54 @@ class Test_CMB2_Utils extends CMB2TestCase {
 
 	}
 
+	/**
+	 * Only values that exactly match the format get a timestamp.
+	 */
+	public function test_get_timestamp_from_format() {
+		$timezone = date_default_timezone_get();
+		date_default_timezone_set( 'UTC' );
+
+		try {
+			$matches = array(
+				array( '25/12/2026', 'd/m/Y', 1798156800 ),
+				array( '05/12/2026', 'd/m/Y', 1796428800 ),
+				array( '25/12/2026 22:30', 'd/m/Y H:i', 1798237800 ),
+				array( '12/25/2026 10:00 PM', 'm\/d\/Y h:i A', 1798236000 ),
+				array( '01/01/1970', 'd/m/Y', 0 ),
+			);
+			foreach ( $matches as $index => $test ) {
+				$this->assertSame(
+					$test[2],
+					CMB2_Utils::get_timestamp_from_format( $test[0], $test[1] ),
+					"Test index: $index"
+				);
+			}
+
+			$mismatches = array(
+				// Month 25 overflows; must not become 2028-01-12.
+				array( '12/25/2026', 'd/m/Y' ),
+				// Trailing data.
+				array( '25/12/2026 22:30', 'd/m/Y' ),
+				array( 'today', 'd/m/Y' ),
+				array( '2026-12-25', 'd/m/Y' ),
+				// Invalid date.
+				array( '31/02/2026', 'd/m/Y' ),
+				array( '', 'd/m/Y' ),
+				array( '25/12/2026', '' ),
+				array( 1798156800, 'd/m/Y' ),
+				array( array( '25/12/2026' ), 'd/m/Y' ),
+			);
+			foreach ( $mismatches as $index => $test ) {
+				$this->assertFalse(
+					CMB2_Utils::get_timestamp_from_format( $test[0], $test[1] ),
+					"Test index: $index"
+				);
+			}
+		} finally {
+			date_default_timezone_set( $timezone );
+		}
+	}
+
 	public function test_make_valid_time_stamp() {
 		date_default_timezone_set( 'America/New_York' );
 

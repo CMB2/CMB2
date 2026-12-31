@@ -408,6 +408,93 @@ class Test_CMB2_Field extends CMB2TestCase {
 		);
 	}
 
+	/**
+	 * A day-first date whose day is over 12 is saved.
+	 */
+	public function test_text_datetime_timestamp_saves_day_first_date_over_12() {
+		$field = $this->new_field( array(
+			'id'          => 'dmy_datetime_over_12',
+			'type'        => 'text_datetime_timestamp',
+			'date_format' => 'd/m/Y',
+			'time_format' => 'H:i',
+		) );
+
+		$field->save_field( array( 'date' => '25/12/2026', 'time' => '22:30' ) );
+		$this->assertEquals( mktime( 22, 30, 0, 12, 25, 2026 ), $field->get_data() );
+
+		$field->save_field( array( 'date' => '25/12/2026', 'time' => '' ) );
+		$this->assertEquals( mktime( 0, 0, 0, 12, 25, 2026 ), $field->get_data() );
+	}
+
+	/**
+	 * A day-first date whose day is 12 or less is not swapped, even on re-save.
+	 */
+	public function test_text_datetime_timestamp_keeps_day_first_order() {
+		$field = $this->new_field( array(
+			'id'          => 'dmy_datetime_order',
+			'type'        => 'text_datetime_timestamp',
+			'date_format' => 'd/m/Y',
+			'time_format' => 'H:i',
+		) );
+
+		$field->save_field( array( 'date' => '05/12/2026', 'time' => '08:15' ) );
+		$stored = $field->get_data();
+		$this->assertEquals( mktime( 8, 15, 0, 12, 5, 2026 ), $stored );
+
+		// Re-save what the edit screen renders.
+		$field->save_field( array(
+			'date' => $field->get_timestamp_format( 'date_format', $stored ),
+			'time' => $field->get_timestamp_format( 'time_format', $stored ),
+		) );
+		$this->assertEquals( $stored, $field->get_data() );
+	}
+
+	/**
+	 * Repeatable day-first rows are each read with the field's format.
+	 */
+	public function test_repeatable_text_datetime_timestamp_day_first_rows() {
+		$field = $this->new_field( array(
+			'id'          => 'repeatable_dmy_datetime',
+			'type'        => 'text_datetime_timestamp',
+			'date_format' => 'd/m/Y',
+			'time_format' => 'H:i',
+			'repeatable'  => true,
+		) );
+
+		$field->save_field( array(
+			array( 'date' => '25/12/2026', 'time' => '22:30' ),
+			array( 'date' => '05/12/2026', 'time' => '08:15' ),
+		) );
+
+		$this->assertSame(
+			array( mktime( 22, 30, 0, 12, 25, 2026 ), mktime( 8, 15, 0, 12, 5, 2026 ) ),
+			$field->get_data()
+		);
+	}
+
+	/**
+	 * Values that do not exactly match the field's formats are parsed as before.
+	 */
+	public function test_text_datetime_timestamp_unmatched_values_keep_old_parse() {
+		$field = $this->new_field( array(
+			'id'   => 'us_datetime_unmatched',
+			'type' => 'text_datetime_timestamp',
+		) );
+
+		$field->save_field( array( 'date' => '12/25/2026', 'time' => '10:00 PM' ) );
+		$this->assertEquals( strtotime( '12/25/2026 10:00 PM' ), $field->get_data() );
+
+		$field = $this->new_field( array(
+			'id'          => 'dmy_datetime_unmatched',
+			'type'        => 'text_datetime_timestamp',
+			'date_format' => 'd/m/Y',
+			'time_format' => 'H:i',
+		) );
+
+		$field->save_field( array( 'date' => '2026-12-25', 'time' => '22:30' ) );
+		$this->assertEquals( mktime( 22, 30, 0, 12, 25, 2026 ), $field->get_data() );
+	}
+
 	public function test_set_get_filters() {
 		// Value to set
 		$array_val = array( 'check1', 'check2' );

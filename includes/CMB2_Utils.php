@@ -480,6 +480,36 @@ class CMB2_Utils {
 	}
 
 	/**
+	 * Get a timestamp from a value that exactly matches a date (or date and time) format.
+	 *
+	 * Unlike get_timestamp_from_value(), this never falls back to strtotime(), and it
+	 * rejects partial matches, trailing data and overflowing dates (e.g. a month of 25),
+	 * so a day-first value such as '25/12/2026' in a 'd/m/Y' field is never read
+	 * month-first. Parts missing from the format (e.g. the time) are zero, not "now".
+	 *
+	 * @since  2.14.0
+	 * @param  mixed  $value  Date value.
+	 * @param  string $format Expected PHP date format.
+	 * @return int|false      Unix timestamp, or false if the value does not exactly match the format.
+	 */
+	public static function get_timestamp_from_format( $value, $format ) {
+		if ( ! is_string( $value ) || '' === trim( $value ) || ! is_string( $format ) || '' === $format ) {
+			return false;
+		}
+
+		// The trailing '|' resets every field the format does not set, instead of using "now".
+		$date_object = date_create_from_format( $format . '|', $value );
+		$errors      = date_get_last_errors();
+
+		// date_get_last_errors() returns false instead of an array when there are no errors on PHP 8.2+.
+		if ( ! $date_object || ( is_array( $errors ) && ( $errors['warning_count'] || $errors['error_count'] ) ) ) {
+			return false;
+		}
+
+		return $date_object->getTimestamp();
+	}
+
+	/**
 	 * Takes a php date() format string and returns a string formatted to suit for the date/time pickers
 	 * It will work only with the following subset of date() options:
 	 *

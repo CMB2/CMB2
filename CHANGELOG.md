@@ -2,7 +2,14 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
-*
+
+### Bug Fixes
+
+* Fixed date fields with a day-first `date_format` such as `d/m/Y`, as used on Brazilian Portuguese and other non-US sites. A `text_datetime_timestamp` date whose day was over 12 was not saved, and one whose day was 12 or less was saved with day and month swapped. A `text_date` value showed blank (day over 12) or swapped (day 12 or less) on the edit screen, in admin columns and in the default display, so saving the screen again deleted or flipped it. Both now read a value that exactly matches the field's `date_format` (and `time_format`) with that format. Props [@mateusneves](https://github.com/mateusneves), [@yivi](https://github.com/yivi). Fixes [#300](https://github.com/CMB2/CMB2/issues/300).
+  * Values that were already saved with day and month swapped are not repaired and have to be corrected by hand.
+  * Values that do not exactly match the field's format are read as before. These include every value in the default `m/d/Y` format (results are identical), numeric timestamps sent through the REST API, relative values such as `today`, and older values saved in another format.
+  * Formats with month or day names (`F`, `M`, `l`, `D`) still only understand English names. A translated name such as `Dezembro` is still not saved or shown, as before.
+  * Adds `CMB2_Utils::get_timestamp_from_format()`, which returns a timestamp only for a value that exactly matches the given format.
 
 ## [2.13.6 - 2026-12-24](https://github.com/CMB2/CMB2/releases/tag/v2.13.6)
 

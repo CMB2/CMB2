@@ -382,6 +382,75 @@ class Test_CMB2_Types extends Test_CMB2_Types_Base {
 		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
 	}
 
+	/**
+	 * A stored day-first text_date string renders as saved.
+	 */
+	public function test_text_date_day_first_value_renders_as_saved() {
+		foreach ( array( '25/12/2026', '05/12/2026' ) as $value ) {
+			update_post_meta( $this->post_id, $this->text_type_field['id'], $value );
+
+			$field = $this->get_field_object( array(
+				'type'        => 'text_date',
+				'date_format' => 'd/m/Y',
+			) );
+
+			$this->assertStringContainsString(
+				'value="' . $value . '"',
+				$this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) )
+			);
+		}
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
+	/**
+	 * A stored text_date value that does not match the field's format renders as before.
+	 */
+	public function test_text_date_unmatched_value_renders_as_before() {
+		$tests = array(
+			// strtotime() fallback, not the 12/01/2028 overflow.
+			array( '12/25/2026', 'd/m/Y', '25/12/2026' ),
+			array( '12/25/2026', 'm\/d\/Y', '12/25/2026' ),
+			array( 'today', 'd/m/Y', date( 'd/m/Y', strtotime( 'today' ) ) ),
+		);
+
+		foreach ( $tests as $index => $test ) {
+			update_post_meta( $this->post_id, $this->text_type_field['id'], $test[0] );
+
+			$field = $this->get_field_object( array(
+				'type'        => 'text_date',
+				'date_format' => $test[1],
+			) );
+
+			$this->assertStringContainsString(
+				'value="' . $test[2] . '"',
+				$this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) ),
+				"Test index: $index"
+			);
+		}
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
+	/**
+	 * A day-first text_datetime_timestamp value renders its date and time.
+	 */
+	public function test_text_datetime_timestamp_day_first_renders_saved_value() {
+		update_post_meta( $this->post_id, $this->text_type_field['id'], mktime( 22, 30, 0, 12, 25, 2026 ) );
+
+		$field = $this->get_field_object( array(
+			'type'        => 'text_datetime_timestamp',
+			'date_format' => 'd/m/Y',
+			'time_format' => 'H:i',
+		) );
+
+		$output = $this->capture_render( array( $this->get_field_type_object( $field ), 'render' ) );
+		$this->assertStringContainsString( 'value="25/12/2026"', $output );
+		$this->assertStringContainsString( 'value="22:30"', $output );
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
 	public function test_text_time_field_after_value_update() {
 
 		update_post_meta( $this->post_id, $this->text_type_field['id'], 'today' );

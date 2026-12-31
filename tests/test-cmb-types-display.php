@@ -126,6 +126,25 @@ class Test_CMB2_Types_Display extends Test_CMB2_Types_Base {
 		$this->assertDisplayFieldMatches( 'text_date', $value, date( 'm/d/Y', $value ) );
 	}
 
+	/**
+	 * A stored day-first text_date string is displayed as saved.
+	 */
+	public function test_text_date_day_first_string_display() {
+		update_post_meta( $this->post_id, $this->text_type_field['id'], '25/12/2026' );
+
+		$field = $this->get_field_object( array(
+			'type'        => 'text_date',
+			'date_format' => 'd/m/Y',
+		) );
+
+		$this->assertHTMLstringsAreEqual(
+			'<div class="cmb-column cmb-type-text-date cmb2-id-field-test-field" data-fieldtype="text_date">25/12/2026</div>',
+			$this->capture_render( array( $field, 'render_column' ) )
+		);
+
+		delete_post_meta( $this->post_id, $this->text_type_field['id'] );
+	}
+
 	public function test_text_date_timestamp() {
 		$value = time();
 		$this->assertDisplayFieldMatches( 'text_date_timestamp', $value, date( 'm/d/Y', $value ) );

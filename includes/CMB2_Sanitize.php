@@ -327,7 +327,20 @@ class CMB2_Sanitize {
 			$this->value = CMB2_Utils::make_valid_time_stamp( $this->value );
 
 		} elseif ( isset( $this->value['date'], $this->value['time'] ) ) {
-			$this->value = $this->field->get_timestamp_from_value( $this->value['date'] . ' ' . $this->value['time'] );
+			$date_time   = $this->value['date'] . ' ' . $this->value['time'];
+			$date_format = $this->field->args( 'date_format' );
+
+			// Read the pair with the field's own formats first, so a day-first date is not
+			// dropped or read month-first by strtotime().
+			$timestamp = CMB2_Utils::get_timestamp_from_format( trim( $date_time ), $date_format . ' ' . $this->field->args( 'time_format' ) );
+			if ( false === $timestamp ) {
+				// An empty time leaves just the date.
+				$timestamp = CMB2_Utils::get_timestamp_from_format( trim( $date_time ), $date_format );
+			}
+
+			$this->value = false !== $timestamp
+				? $timestamp
+				: $this->field->get_timestamp_from_value( $date_time );
 		}
 
 		if ( $tz_offset = $this->field->field_timezone_offset() ) {

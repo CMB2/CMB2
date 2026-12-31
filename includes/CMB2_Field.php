@@ -833,7 +833,14 @@ class CMB2_Field extends CMB2_Base {
 			$meta_value = $this->get_default();
 		}
 
-		$meta_value = CMB2_Utils::make_valid_time_stamp( $meta_value );
+		$timestamp = false;
+		if ( 'date_format' === $format && is_string( $meta_value ) && ! CMB2_Utils::is_valid_time_stamp( $meta_value ) ) {
+			// Read a stored date string with the field's own format first, so a day-first
+			// value (e.g. 'd/m/Y') is not shown blank or month-first by strtotime().
+			$timestamp = CMB2_Utils::get_timestamp_from_format( $meta_value, $this->args( 'date_format' ) );
+		}
+
+		$meta_value = false !== $timestamp ? $timestamp : CMB2_Utils::make_valid_time_stamp( $meta_value );
 		if ( empty( $meta_value ) ) {
 			return '';
 		}

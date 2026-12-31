@@ -9,6 +9,15 @@ Description: Configures test fields for CMB2's internal integration tests.
 // reliably in the classic editor without complex panel/scroll handling.
 add_filter( 'use_block_editor_for_post', '__return_false' );
 
+// Test-only: CMB2's own strings in Brazilian Portuguese when the cmb2_e2e_locale=pt_BR
+// cookie is set (core strings stay English). load_plugin_textdomain() only registers a
+// path on current WordPress, so load the bundled .mo explicitly.
+add_action( 'cmb2_init', function () {
+	if ( isset( $_COOKIE['cmb2_e2e_locale'] ) && 'pt_BR' === $_COOKIE['cmb2_e2e_locale'] ) {
+		load_textdomain( 'cmb2', cmb2_dir( 'languages/cmb2-pt_BR.mo' ) );
+	}
+}, 1 );
+
 // DRY up the creation of the fields with some type-derived defaults, which can be overridden.
 class CMB2_Integration_Box {
 	protected $box;
@@ -78,4 +87,24 @@ add_action('plugins_loaded', function () {
 			[ 'id' => 'txt', 'name' => 'Text', 'type' => 'wysiwyg', 'options' => [ 'tinymce' => false ] ],
 		],
 	]);
+
+	// Pages only, so the post screen the visual snapshots cover stays unchanged. Registered on
+	// cmb2_init (not cmb2_admin_init) so the CMB2 REST API sees it too.
+	add_action( 'cmb2_init', function () use ( $prefix ) {
+		$box = new_cmb2_box( [
+			'id'           => $prefix . 'date_formats',
+			'title'        => 'Date Formats',
+			'object_types' => [ 'page' ],
+			'show_in_rest' => WP_REST_Server::ALLMETHODS,
+		] );
+		$day_first = [ 'date_format' => 'd/m/Y', 'time_format' => 'H:i' ];
+		$box->add_field( [ 'id' => 'dmy_text_date', 'name' => 'Day-first date', 'type' => 'text_date', 'date_format' => 'd/m/Y', 'column' => true ] );
+		$box->add_field( [ 'id' => 'dmy_date_timestamp', 'name' => 'Day-first date timestamp', 'type' => 'text_date_timestamp', 'date_format' => 'd/m/Y' ] );
+		$box->add_field( [ 'id' => 'dmy_datetime', 'name' => 'Day-first date and time', 'type' => 'text_datetime_timestamp' ] + $day_first );
+		$box->add_field( [ 'id' => 'dmy_datetime_tz', 'name' => 'Day-first date, time and zone', 'type' => 'text_datetime_timestamp_timezone' ] + $day_first );
+		$box->add_field( [ 'id' => 'us_text_date', 'name' => 'US date', 'type' => 'text_date' ] );
+		$box->add_field( [ 'id' => 'us_date_timestamp', 'name' => 'US date timestamp', 'type' => 'text_date_timestamp' ] );
+		$box->add_field( [ 'id' => 'us_datetime', 'name' => 'US date and time', 'type' => 'text_datetime_timestamp' ] );
+		$box->add_field( [ 'id' => 'named_month_date', 'name' => 'Month-name date', 'type' => 'text_date_timestamp', 'date_format' => 'F j, Y' ] );
+	} );
 });
